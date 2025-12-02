@@ -1,0 +1,17 @@
+# General
+*tmp*
+.vscode
+.DS_Store
+
+# Python
+__pycache__
+.venv
+dist
+.coverage
+
+# Rust
+target
+
+# C
+*.exe
+
