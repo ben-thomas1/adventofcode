@@ -1,7 +1,7 @@
 CC      := clang
 CFLAGS  := -std=c11 -Wall -Wextra -Wpedantic
 CPPFLAGS := -Iinclude
-LDFLAGS :=
+LDFLAGS := -v
 
 # Link against realtime library only on Linux
 ifeq ($(shell uname -s),Linux)
@@ -10,18 +10,22 @@ else
 TEST_LDFLAGS :=
 endif
 
-SRC := \
-    src/main.c \
-    src/days.c \
-    $(wildcard src/days/*.c) \
-    $(wildcard src/util/*.c)
+SRC := $(filter-out src/test.c, $(wildcard src/*.c src/*/*.c src/*/*/*.c))
 
-TEST_SRC := \
-    tests/src/test_runner.c \
-    tests/src/test_utils.c \
-    tests/src/test_utilities.c \
-    $(wildcard tests/src/days/*.c) \
-    $(wildcard tests/src/util/*.c)
+# src/main.c \
+# src/days.c \
+# $(wildcard src/days/*.c) \
+# $(wildcard src/std/*.c) \
+# $(wildcard src/util/*.c)
+
+TEST_SRC := $(wildcard tests/src/*.c tests/src/*/*.c tests/src/*/*/*.c)
+
+# tests/src/test_runner.c \
+# tests/src/test_utils.c \
+# tests/src/test_utilities.c \
+# $(wildcard tests/src/days/*.c) \
+# $(wildcard tests/src/std/*.c) \
+# $(wildcard tests/src/util/*.c)
 
 OBJ_DEBUG   := $(SRC:src/%.c=build/debug/%.o)
 OBJ_RELEASE := $(SRC:src/%.c=build/release/%.o)
@@ -35,10 +39,10 @@ TEST_BIN_DEBUG := build/test/aoc2016_test
 
 .PHONY: all debug release clean test test-debug test-day test-memcheck run help
 
+all: debug
+
 help: ## Show this help message
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | sed 's/^.*:\([a-zA-Z_-]*\):.*## /\1\t/' | column -t -s $$'\t'
-
-all: debug
 
 run: debug ## Run debug binary with: make run -- [args]
 	./$(BIN_DEBUG) $(filter-out -- $@,$(MAKECMDGOALS))

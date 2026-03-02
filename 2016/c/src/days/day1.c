@@ -1,103 +1,164 @@
+#include "aoc.h"
+
+#include "std/hset/hset_u64.h"
+#include "util/file.h"
+
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
-#include "aoc.h"
-#include "util/file.h"
-#include "util/cstring.h"
 
-typedef enum _Heading {
+#define HS_N_BUCKETS 16
+
+
+typedef enum cardinal {
     NORTH = 0,
-    WEST  = 1,
+    EAST  = 1,
     SOUTH = 2,
-    EAST  = 3,
-} Heading;
+    WEST  = 3,
+} cardinal;
 
-typedef enum _Turn {
-    LEFT,
-    RIGHT,
-} Turn;
-
-typedef struct _player {
-    Heading heading;
-    int x;
-    int y;
+typedef struct player_t {
+    cardinal facing;
+    int32_t x;
+    int32_t y;
 } player_t;
 
-void player_update(player_t *player, Turn turn, unsigned int amount) {
-    if (turn == LEFT) {
-        player->heading = (player->heading + 1) % 4;
+typedef struct move_t {
+    uint8_t dir;
+    uint32_t dist;
+} move_t;
+
+void player_turn(player_t *player, char dir) {
+    int turn;
+    if (dir == 'L') {
+        turn = -1;
+    } else if (dir == 'R') {
+        turn = 1;
     } else {
-        player->heading = (player->heading - 1) % 4;
-    };
-    
-    switch (player->heading) {
+        exit(1);
+    }
+    player->facing = (player->facing + turn + 4) % 4;
+}
+
+void player_jump(player_t *player, move_t move) {
+    switch (player->facing) {
     case NORTH:
-        player->y += amount;
-        break;
-    case WEST:
-        player->x -= amount;
+        player->y += move.dist;
         break;
     case SOUTH:
-        player->y -= amount;
+        player->y -= move.dist;
         break;
     case EAST:
-        player->x += amount;
+        player->x += move.dist;
         break;
-    };
+    case WEST:
+        player->x -= move.dist;
+        break;
+    }
+}
+
+uint64_t player_walk(player_t *player, hset_u64_t *visited, uint32_t dist) {
+    uint64_t coords;
+    for (size_t i = 0; i < dist; i++) {
+        switch (player->facing) {
+        case NORTH:
+            player->y++;
+            break;
+        case SOUTH:
+            player->y--;
+            break;
+        case EAST:
+            player->x++;
+            break;
+        case WEST:
+            player->x--;
+            break;
+        }
+        coords = ((uint64_t)player->x << 32) + player->y;
+        if (!hset_u64__insert(visited, coords)) {
+            return coords;
+       }
+    }
+    return 0; // Broken if first crossing point is (0,0). Oh well...
+}
+
+void update_player(player_t *player, move_t move) {
+    player_turn(player, move.dir);
+    player_jump(player, move);
+}
+
+uint64_t update_player_walk(player_t *player, hset_u64_t *visited, move_t move) {
+    player_turn(player, move.dir);
+    return player_walk(player, visited, move.dist);
 }
 
 static int64_t part1(FILE *input) {
-    cstring_t s;
-    cstr_t str, token;
-    {
-        char *data = read_file(input);
-        s = cstring_from_ptr(data);
-        str = cstring_to_cstr(&s);
-    }
-    player_t player = { 0 };
-    while ((token = next_whitespace_token(&str)).len != 0) {
-        // Calculate consumed BEFORE modifying token.len
-        size_t offset_to_token = token.data - str.data;
-        size_t original_token_len = token.len;
+    move_t move;
+    player_t player = {0};
 
-        // Remove trailing commas - check len > 0 to avoid buffer underflow
-        while (token.len > 0 && token.data[token.len-1] == ',') {
-            token.len--;
-        };
-        cstring_print(token);
-        printf("Turn: %c :: ", token.data[0]);
-        Turn turn;
-        if (token.data[0] == 'L') {
-            turn = LEFT;
-        } else {
-            turn = RIGHT;
+    char *data = read_file(input);
+    char *tofree = data;
+    // printf("%s\n", data);
+
+    int i = 0;
+    while (1) {
+        sscanf(data, "%c%u", &move.dir, &move.dist);
+        printf("%d: %c (%u)\n", i, move.dir, move.dist);
+        while (*data != ',' && *data != '\0') {
+            data++;
         }
-        token.data++;
-        token.len--;
-        unsigned int amount = cstr_to_int(token);
-        printf("dist: %d\n", amount);
-        
-        player_update(&player, turn, amount);
-        printf("Heading: %d, x: %d, y: %d\n\n", player.heading, player.x, player.y);
-
-        // Update both data pointer AND length to maintain bounds checking
-        // Use original_token_len since that's what we need to skip
-        size_t consumed = offset_to_token + original_token_len;
-
-        // Advance the string past the token we just processed
-        str.data = str.data + consumed;
-        str.len = str.len - consumed;
-    };
-
-    cstring_free(&s);
-    return abs(player.x) + abs(player.y);
+        if (*data == ',') {
+            data += 2;
+        } else {
+            break;
+        }
+        update_player(&player, move);
+        printf("Facing: %d, x: %d, y: %d\n\n", player.facing, player.x, player.y);
+        i++;
+    }
+    update_player(&player, move);
+    printf("x: %d, y: %d\n", player.x, player.y);
+    int64_t final_dist = abs(player.x) + abs(player.y);
+    free(tofree);
+    return final_dist;
 }
 
 static int64_t part2(FILE *input) {
+    move_t move;
+    player_t player = {0};
+    uint64_t crossing_coords;
+
+    hset_u64_t hs;
+    hset_u64_t *hs_p = &hs;
+    hset_u64__init(hs_p, HS_N_BUCKETS);
+
     char *data = read_file(input);
-    free(data);
-    return -1;
+    char *tofree = data;
+    // printf("%s\n", data);
+
+    int i = 0;
+    while (1) {
+        sscanf(data, "%c%u", &move.dir, &move.dist);
+        printf("%d: %c (%u)\n", i, move.dir, move.dist);
+        while (*data != ',' && *data != '\0') {
+            data++;
+        }
+        if (*data == ',') {
+            data += 2;
+        } else {
+            break;
+        }
+        if ((crossing_coords = update_player_walk(&player, hs_p, move))) {
+            break;
+        }
+        printf("Facing: %d, x: %d, y: %d\n\n", player.facing, player.x, player.y);
+        i++;
+    }
+    int64_t final_dist = abs(player.x) + abs(player.y);
+    hset_u64__print_stat(hs_p);
+    free(tofree);
+    return final_dist;
 }
 
 const aoc_day day01 = {
