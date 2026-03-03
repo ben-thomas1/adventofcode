@@ -1,81 +1,108 @@
 #pragma once
 
+#include <setjmp.h>
 #include <stdio.h>
 #include <stdint.h>
-#include <stdbool.h>
 #include <string.h>
-#include <stdlib.h>
+#include <unistd.h>
 
 typedef struct {
-    char name[256];
-    bool passed;
-    double time_ms;
-    size_t memory_kb;
-    char error_msg[512];
-} test_result_t;
+    int pass;
+    int fail;
+    jmp_buf jmp;
+    int _saved_stdout;
+    int _saved_stderr;
+    FILE *_capture;
+} test_ctx_t;
 
-typedef struct {
-    int total;
-    int passed;
-    double total_time_ms;
-    size_t total_memory_kb;
-    test_result_t *results;
-} test_suite_t;
+typedef void (*test_entry_fn)(test_ctx_t *ctx);
 
-// Test function type
-typedef void (*test_func_t)(void);
+static inline void _test_capture_start(test_ctx_t *ctx) {
+    fflush(stdout);
+    fflush(stderr);
+    ctx->_saved_stdout = dup(STDOUT_FILENO);
+    ctx->_saved_stderr = dup(STDERR_FILENO);
+    ctx->_capture = tmpfile();
+    int fd = fileno(ctx->_capture);
+    dup2(fd, STDOUT_FILENO);
+    dup2(fd, STDERR_FILENO);
+}
 
-// Simple assertion macros
-#define TEST_ASSERT(condition, msg) \
-    do { \
-        if (!(condition)) { \
-            fprintf(stderr, "FAIL: %s\n", msg); \
-            exit(1); \
-        } \
-    } while(0)
+static inline void _test_capture_stop(test_ctx_t *ctx, int replay) {
+    fflush(stdout);
+    fflush(stderr);
+    dup2(ctx->_saved_stdout, STDOUT_FILENO);
+    dup2(ctx->_saved_stderr, STDERR_FILENO);
+    close(ctx->_saved_stdout);
+    close(ctx->_saved_stderr);
+    if (replay) {
+        rewind(ctx->_capture);
+        char buf[512];
+        size_t n;
+        while ((n = fread(buf, 1, sizeof(buf), ctx->_capture)) > 0)
+            fwrite(buf, 1, n, stdout);
+    }
+    fclose(ctx->_capture);
+}
 
-#define TEST_ASSERT_EQ(expected, actual) \
-    do { \
-        if ((expected) != (actual)) { \
-            fprintf(stderr, "FAIL: Expected %lld, got %lld\n", \
-                    (long long)(expected), (long long)(actual)); \
-            exit(1); \
-        } \
-    } while(0)
+#define TEST_SECTION(name) printf("\n--- %s ---\n", name)
 
-#define TEST_ASSERT_STR_EQ(expected, actual) \
-    do { \
-        if (strcmp((expected), (actual)) != 0) { \
-            fprintf(stderr, "FAIL: Expected \"%s\", got \"%s\"\n", \
-                    (expected), (actual)); \
-            exit(1); \
-        } \
-    } while(0)
+#define TEST_BEGIN(name) do { \
+    printf("  %-50s ", name); \
+    _test_capture_start(ctx); \
+    if (setjmp(ctx->jmp) == 0) {
 
-#define TEST_ASSERT_NULL(ptr) \
-    do { \
-        if ((ptr) != NULL) { \
-            fprintf(stderr, "FAIL: Expected NULL, got %p\n", (void*)(ptr)); \
-            exit(1); \
-        } \
-    } while(0)
+#define TEST_END() \
+        _test_capture_stop(ctx, 0); \
+        ctx->pass++; \
+        printf("pass\n"); \
+    } else { \
+        _test_capture_stop(ctx, 1); \
+        ctx->fail++; \
+    } \
+} while(0)
 
-#define TEST_ASSERT_NOT_NULL(ptr) \
-    do { \
-        if ((ptr) == NULL) { \
-            fprintf(stderr, "FAIL: Expected non-NULL, got NULL\n"); \
-            exit(1); \
-        } \
-    } while(0)
+#define TEST_SUMMARY() do { \
+    int _total = ctx->pass + ctx->fail; \
+    printf("\n%d passed, %d failed, %d total\n", ctx->pass, ctx->fail, _total); \
+} while(0)
 
-// Test suite functions
-test_suite_t* test_suite_create(void);
-void test_suite_destroy(test_suite_t *suite);
-void test_suite_add_test(test_suite_t *suite, const char *name, test_func_t func);
-int test_suite_run(test_suite_t *suite);
-void test_suite_print_results(const test_suite_t *suite);
+#define TEST_ASSERT(cond, msg) do { \
+    if (!(cond)) { \
+        printf("FAIL: %s (%s:%d)\n", msg, __FILE__, __LINE__); \
+        longjmp(ctx->jmp, 1); \
+    } \
+} while(0)
 
-// Utility functions
-FILE* create_temp_file(const char *content);
-void cleanup_temp_file(FILE *f);
-int64_t run_day_part(int day, int part, const char *input_content);
+#define TEST_ASSERT_EQ(expected, actual) do { \
+    long long _exp = (long long)(expected); \
+    long long _act = (long long)(actual); \
+    if (_exp != _act) { \
+        printf("FAIL: expected %lld, got %lld (%s:%d)\n", _exp, _act, __FILE__, __LINE__); \
+        longjmp(ctx->jmp, 1); \
+    } \
+} while(0)
+
+#define TEST_ASSERT_STR_EQ(expected, actual) do { \
+    if (strcmp((expected), (actual)) != 0) { \
+        printf("FAIL: expected \"%s\", got \"%s\" (%s:%d)\n", \
+               (expected), (actual), __FILE__, __LINE__); \
+        longjmp(ctx->jmp, 1); \
+    } \
+} while(0)
+
+#define TEST_ASSERT_NULL(ptr) do { \
+    if ((ptr) != NULL) { \
+        printf("FAIL: expected NULL (%s:%d)\n", __FILE__, __LINE__); \
+        longjmp(ctx->jmp, 1); \
+    } \
+} while(0)
+
+#define TEST_ASSERT_NOT_NULL(ptr) do { \
+    if ((ptr) == NULL) { \
+        printf("FAIL: expected non-NULL (%s:%d)\n", __FILE__, __LINE__); \
+        longjmp(ctx->jmp, 1); \
+    } \
+} while(0)
+
+#define RUN_TESTS void run_tests(test_ctx_t *ctx)

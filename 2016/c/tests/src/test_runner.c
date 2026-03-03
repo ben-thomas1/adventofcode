@@ -1,92 +1,90 @@
 #include "test.h"
+
+#include <dlfcn.h>
+#include <dirent.h>
 #include <stdlib.h>
-#include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
 
-// Test function prototypes - Days
-void test_day01_part1(void);
-void test_day01_part2(void);
+#ifdef __APPLE__
+#define DYLIB_EXT ".dylib"
+#else
+#define DYLIB_EXT ".so"
+#endif
 
-// Test function prototypes - cstring module
-void test_cstring_from_ptr_basic(void);
-void test_cstring_from_ptr_null(void);
-void test_cstring_from_ptr_empty(void);
-void test_CSTRING_basic(void);
-void test_CSTRING_null(void);
-void test_CSTRING_empty(void);
-void test_cstring_push_char_basic(void);
-void test_cstring_push_char_multiple(void);
-void test_cstring_push_char_null(void);
-void test_cstring_push_str_basic(void);
-void test_cstring_push_str_multiple(void);
-void test_cstring_push_str_null(void);
-void test_next_whitespace_token_basic(void);
-void test_next_whitespace_token_leading_whitespace(void);
-void test_next_whitespace_token_mixed_whitespace(void);
-void test_next_whitespace_token_only_whitespace(void);
-void test_next_whitespace_token_empty(void);
-void test_next_whitespace_token_null(void);
-void test_next_whitespace_token_no_trailing(void);
-void test_cstring_to_cstr_basic(void);
-void test_cstring_to_cstr_null(void);
-void test_cstring_free_basic(void);
-void test_cstring_extend_basic(void);
-void test_cstring_extend_zero(void);
-void test_cstring_extend_null(void);
-void test_large_string_operations(void);
-
-int main(void) {
-    printf("Advent of Code 2016 Test Suite\n");
-    printf("===============================\n");
-
-    // Create test suite
-    test_suite_t *suite = test_suite_create();
-    if (!suite) {
-        fprintf(stderr, "Failed to create test suite\n");
-        return 1;
+static int load_and_run(const char *path, int *total_pass, int *total_fail) {
+    void *handle = dlopen(path, RTLD_NOW);
+    if (!handle) {
+        fprintf(stderr, "dlopen(%s): %s\n", path, dlerror());
+        return -1;
     }
 
-    // Add cstring tests
-    printf("\n--- cstring Module Tests ---\n");
-    test_suite_add_test(suite, "cstring_from_ptr basic", test_cstring_from_ptr_basic);
-    test_suite_add_test(suite, "cstring_from_ptr NULL", test_cstring_from_ptr_null);
-    test_suite_add_test(suite, "cstring_from_ptr empty", test_cstring_from_ptr_empty);
-    test_suite_add_test(suite, "CSTRING basic", test_CSTRING_basic);
-    test_suite_add_test(suite, "CSTRING NULL", test_CSTRING_null);
-    test_suite_add_test(suite, "CSTRING empty", test_CSTRING_empty);
-    test_suite_add_test(suite, "cstring_push_char basic", test_cstring_push_char_basic);
-    test_suite_add_test(suite, "cstring_push_char multiple", test_cstring_push_char_multiple);
-    test_suite_add_test(suite, "cstring_push_char NULL", test_cstring_push_char_null);
-    test_suite_add_test(suite, "cstring_push_str basic", test_cstring_push_str_basic);
-    test_suite_add_test(suite, "cstring_push_str multiple", test_cstring_push_str_multiple);
-    test_suite_add_test(suite, "cstring_push_str NULL", test_cstring_push_str_null);
-    test_suite_add_test(suite, "next_whitespace_token basic", test_next_whitespace_token_basic);
-    test_suite_add_test(suite, "next_whitespace_token leading ws", test_next_whitespace_token_leading_whitespace);
-    test_suite_add_test(suite, "next_whitespace_token mixed ws", test_next_whitespace_token_mixed_whitespace);
-    test_suite_add_test(suite, "next_whitespace_token only ws", test_next_whitespace_token_only_whitespace);
-    test_suite_add_test(suite, "next_whitespace_token empty", test_next_whitespace_token_empty);
-    test_suite_add_test(suite, "next_whitespace_token NULL", test_next_whitespace_token_null);
-    test_suite_add_test(suite, "next_whitespace_token no trailing", test_next_whitespace_token_no_trailing);
-    test_suite_add_test(suite, "cstring_to_cstr basic", test_cstring_to_cstr_basic);
-    test_suite_add_test(suite, "cstring_to_cstr NULL", test_cstring_to_cstr_null);
-    test_suite_add_test(suite, "cstring_free basic", test_cstring_free_basic);
-    test_suite_add_test(suite, "cstring_extend basic", test_cstring_extend_basic);
-    test_suite_add_test(suite, "cstring_extend zero", test_cstring_extend_zero);
-    test_suite_add_test(suite, "cstring_extend NULL", test_cstring_extend_null);
-    test_suite_add_test(suite, "large string operations", test_large_string_operations);
+    test_entry_fn fn = (test_entry_fn)dlsym(handle, "run_tests");
+    if (!fn) {
+        fprintf(stderr, "dlsym(%s, run_tests): %s\n", path, dlerror());
+        dlclose(handle);
+        return -1;
+    }
 
-    // Add day tests
-    printf("\n--- Day Tests ---\n");
-    test_suite_add_test(suite, "Day 01 Part 1", test_day01_part1);
-    test_suite_add_test(suite, "Day 01 Part 2", test_day01_part2);
+    test_ctx_t ctx = {0};
+    fn(&ctx);
 
-    // Run all tests
-    int result = test_suite_run(suite);
+    *total_pass += ctx.pass;
+    *total_fail += ctx.fail;
 
-    // Print results
-    test_suite_print_results(suite);
+    dlclose(handle);
+    return 0;
+}
 
-    // Cleanup
-    test_suite_destroy(suite);
+static int has_suffix(const char *str, const char *suffix) {
+    size_t slen = strlen(str);
+    size_t xlen = strlen(suffix);
+    return slen >= xlen && strcmp(str + slen - xlen, suffix) == 0;
+}
 
-    return result ? 0 : 1;
+static void scan_dir(const char *dir_path, int *total_pass, int *total_fail, int *loaded) {
+    DIR *dir = opendir(dir_path);
+    if (!dir) return;
+
+    struct dirent *ent;
+    while ((ent = readdir(dir)) != NULL) {
+        if (ent->d_name[0] == '.') continue;
+
+        char path[512];
+        snprintf(path, sizeof(path), "%s/%s", dir_path, ent->d_name);
+
+        struct stat st;
+        if (stat(path, &st) != 0) continue;
+
+        if (S_ISDIR(st.st_mode)) {
+            scan_dir(path, total_pass, total_fail, loaded);
+        } else if (has_suffix(ent->d_name, DYLIB_EXT)) {
+            if (load_and_run(path, total_pass, total_fail) == 0)
+                (*loaded)++;
+        }
+    }
+    closedir(dir);
+}
+
+int main(int argc, char **argv) {
+    printf("Advent of Code 2016 Tests\n");
+
+    int total_pass = 0;
+    int total_fail = 0;
+    int loaded = 0;
+
+    if (argc > 1) {
+        for (int i = 1; i < argc; i++) {
+            if (load_and_run(argv[i], &total_pass, &total_fail) == 0)
+                loaded++;
+        }
+    } else {
+        scan_dir("build/test", &total_pass, &total_fail, &loaded);
+    }
+
+    int total = total_pass + total_fail;
+    printf("\n=== %d module(s) loaded ===\n", loaded);
+    printf("%d passed, %d failed, %d total\n", total_pass, total_fail, total);
+
+    return total_fail ? 1 : 0;
 }

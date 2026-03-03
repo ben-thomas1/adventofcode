@@ -1,43 +1,38 @@
 CC      := clang
-CFLAGS  := -std=c11 -Wall -Wextra -Wpedantic
+CFLAGS  := -std=c11 -Wall -Wextra -Wpedantic -fPIC
 CPPFLAGS := -Iinclude
 LDFLAGS := -v
 
-# Link against realtime library only on Linux
-ifeq ($(shell uname -s),Linux)
-TEST_LDFLAGS := -lrt
+# Platform-specific settings
+UNAME_S := $(shell uname -s)
+ifeq ($(UNAME_S),Linux)
+DYLIB_EXT  := .so
+DYLIB_FLAG := -shared
+DL_LIBS    := -ldl -lrt
 else
-TEST_LDFLAGS :=
+DYLIB_EXT  := .dylib
+DYLIB_FLAG := -dynamiclib
+DL_LIBS    :=
 endif
 
 SRC := $(filter-out src/test.c, $(wildcard src/*.c src/*/*.c src/*/*/*.c))
-
-# src/main.c \
-# src/days.c \
-# $(wildcard src/days/*.c) \
-# $(wildcard src/std/*.c) \
-# $(wildcard src/util/*.c)
-
-TEST_SRC := $(wildcard tests/src/*.c tests/src/*/*.c tests/src/*/*/*.c)
-
-# tests/src/test_runner.c \
-# tests/src/test_utils.c \
-# tests/src/test_utilities.c \
-# $(wildcard tests/src/days/*.c) \
-# $(wildcard tests/src/std/*.c) \
-# $(wildcard tests/src/util/*.c)
+TEST_SRC := $(filter-out tests/src/test_runner.c, $(wildcard tests/src/*.c tests/src/*/*.c tests/src/*/*/*.c))
 
 OBJ_DEBUG   := $(SRC:src/%.c=build/debug/%.o)
 OBJ_RELEASE := $(SRC:src/%.c=build/release/%.o)
 
-TEST_OBJ_DEBUG := $(TEST_SRC:tests/src/%.c=build/test/debug/%.o) \
-                  $(filter-out build/debug/main.o, $(OBJ_DEBUG))
+# Source objects minus main — linked into every test dylib
+SRC_OBJ_NO_MAIN := $(filter-out build/debug/main.o, $(OBJ_DEBUG))
+
+# Each test source becomes a dylib
+TEST_DYLIBS := $(patsubst tests/src/%.c,build/test/%$(DYLIB_EXT),$(TEST_SRC))
+TEST_OBJS   := $(patsubst tests/src/%.c,build/test/%.o,$(TEST_SRC))
+TEST_RUNNER := build/test/test_runner
 
 BIN_DEBUG   := build/debug/aoc2016
 BIN_RELEASE := build/release/aoc2016
-TEST_BIN_DEBUG := build/test/aoc2016_test
 
-.PHONY: all debug release clean test test-debug test-day test-memcheck run help
+.PHONY: all debug release clean test test-memcheck run help test-clean
 
 all: debug
 
@@ -54,48 +49,49 @@ release: CFLAGS += -O3 -DNDEBUG ## Build release binary
 release: $(BIN_RELEASE)
 
 # Test targets
-test-debug: CFLAGS += -O0 -g -DTEST_BUILD ## Build test binary
-test-debug: CPPFLAGS += -Itests/include
-test-debug: $(TEST_BIN_DEBUG)
-
-test: test-debug ## Run all tests
+test: CFLAGS += -O0 -g -DTEST_BUILD ## Run all tests
+test: CPPFLAGS += -Itests/include
+test: $(TEST_RUNNER) $(TEST_DYLIBS)
 	@echo "Running tests..."
-	@./$(TEST_BIN_DEBUG)
+	@./$(TEST_RUNNER)
 
-test-day: ## Run tests for specific day: make test-day DAY=N
-	@if [ -z "$(DAY)" ]; then \
-		echo "Usage: make test-day DAY=N"; \
-		exit 1; \
-	fi
-	@echo "Running tests for Day $(DAY)..."
-	@./$(TEST_BIN_DEBUG) --filter=Day$(DAY)
-
-test-memcheck: test-debug ## Run memory check with valgrind
+test-memcheck: CFLAGS += -O0 -g -DTEST_BUILD ## Run memory check with valgrind
+test-memcheck: CPPFLAGS += -Itests/include
+test-memcheck: $(TEST_RUNNER) $(TEST_DYLIBS)
 	@echo "Running memory check..."
 	@if command -v valgrind >/dev/null 2>&1; then \
-		valgrind --leak-check=full --show-leak-kinds=all ./$(TEST_BIN_DEBUG); \
+		valgrind --leak-check=full --show-leak-kinds=all ./$(TEST_RUNNER); \
 	else \
 		echo "Valgrind not installed."; \
 	fi
 
+# Main binaries
 $(BIN_DEBUG): $(OBJ_DEBUG)
 	$(CC) $^ -o $@ $(LDFLAGS)
 
 $(BIN_RELEASE): $(OBJ_RELEASE)
 	$(CC) $^ -o $@ $(LDFLAGS)
 
-$(TEST_BIN_DEBUG): $(TEST_OBJ_DEBUG)
-	$(CC) $^ -o $@ $(LDFLAGS) $(TEST_LDFLAGS)
+# Test runner executable
+$(TEST_RUNNER): tests/src/test_runner.c
+	mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) -Itests/include $(CFLAGS) $< -o $@ $(DL_LIBS)
 
+# Test dylibs: each test .o + all source .o files (minus main)
+build/test/%$(DYLIB_EXT): build/test/%.o $(SRC_OBJ_NO_MAIN)
+	$(CC) $(DYLIB_FLAG) $^ -o $@ $(LDFLAGS)
+
+# Compile test sources
+build/test/%.o: tests/src/%.c
+	mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
+
+# Compile source files
 build/debug/%.o: src/%.c
 	mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
 
 build/release/%.o: src/%.c
-	mkdir -p $(dir $@)
-	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
-
-build/test/debug/%.o: tests/src/%.c
 	mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
 
