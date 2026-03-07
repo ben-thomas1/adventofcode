@@ -7,7 +7,7 @@
 #define MAX_LEN_FOR_CAP_DOUBLE 1 << 30 // 1 GiB
 
 
-size_t calc_new_cap(size_t len) {
+static size_t calc_new_cap(size_t len) {
     if (len == 0) return DYNARR_INIT_SIZE;
     if (len >= MAX_LEN_FOR_CAP_DOUBLE) return len + (MAX_LEN_FOR_CAP_DOUBLE);
     return len * 2;
@@ -46,7 +46,7 @@ void dynarr_u64__append(dynarr_u64_t *da, uint64_t val) {
 
 // Appends val to end of dyn array if it is not already present
 // Returns 0 if no append done, 1 if append done
-uint8_t dynarr_u64__append_if_not_present(dynarr_u64_t *da, uint64_t val) {
+int8_t dynarr_u64__append_if_not_present(dynarr_u64_t *da, uint64_t val) {
     if (da->len >= da->cap) {
         size_t new_cap = calc_new_cap(da->len);
         uint64_t *ptr = realloc(da->arr, new_cap * sizeof(uint64_t));
@@ -64,14 +64,14 @@ uint8_t dynarr_u64__append_if_not_present(dynarr_u64_t *da, uint64_t val) {
     return 1;
 }
 
-uint8_t dynarr_u64__contains(dynarr_u64_t *da, uint64_t val) {
+int8_t dynarr_u64__contains(dynarr_u64_t *da, uint64_t val) {
     for (size_t i = 0; i < da->len; i++) {
         if (da->arr[i] == val) return 1;
     }
     return 0;
 }
 
-uint8_t dynarr_u64__remove_first_from_left(dynarr_u64_t *da, uint64_t val) {
+int8_t dynarr_u64__remove_first_from_left(dynarr_u64_t *da, uint64_t val) {
     for (size_t i = 0; i < da->len; i++) {
         if (da->arr[i] == val) {
             da->arr[i] = da->arr[--da->len];
@@ -81,7 +81,7 @@ uint8_t dynarr_u64__remove_first_from_left(dynarr_u64_t *da, uint64_t val) {
     return 0;
 }
 
-uint8_t dynarr_u64__compress(dynarr_u64_t *da) {
+int8_t dynarr_u64__compress(dynarr_u64_t *da) {
     if (da->len <= da->cap / 3) {
         size_t new_cap = da->cap / 2;
         uint64_t *ptr = realloc(da->arr, new_cap * sizeof(uint64_t));
