@@ -44,6 +44,12 @@ void dynarr_i8__append(dynarr_i8_t *da, int8_t val) {
     da->arr[da->len++] = val;
 }
 
+void dynarr_i8__append_str(dynarr_i8_t *da, char *str) {
+    while (*str != '\0') {
+        dynarr_i8__append(da, *str++);
+    }
+}
+
 // Appends val to end of dyn array if it is not already present
 // Returns 0 if no append done, 1 if append done
 int8_t dynarr_i8__append_if_not_present(dynarr_i8_t *da, int8_t val) {

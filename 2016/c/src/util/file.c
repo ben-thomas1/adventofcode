@@ -26,3 +26,10 @@ char *read_file(FILE *file) {
 
     return content;
 }
+
+size_t fp_and_size(char *path, FILE **fp) {
+    struct stat st;
+    *fp = fopen(path, "r");
+    if (fstat(fileno(*fp), &st) != 0) return 0;
+    return st.st_size;
+}

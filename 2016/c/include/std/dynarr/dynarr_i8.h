@@ -16,6 +16,7 @@ typedef struct dynarr_i8 {
 void dynarr_i8__init(dynarr_i8_t *da);
 void dynarr_i8__free(dynarr_i8_t *da);
 void dynarr_i8__append(dynarr_i8_t *da, int8_t val);
+void dynarr_i8__append_str(dynarr_i8_t *da, char *str);
 int8_t dynarr_i8__append_if_not_present(dynarr_i8_t *da, int8_t val);
 int8_t dynarr_i8__contains(dynarr_i8_t *da, int8_t val);
 int8_t dynarr_i8__remove_first_from_left(dynarr_i8_t *da, int8_t val);

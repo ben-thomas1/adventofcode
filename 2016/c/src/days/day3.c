@@ -1,5 +1,4 @@
 #include "aoc.h"
-#include "util/file.h"
 
 #include <stdlib.h>
 

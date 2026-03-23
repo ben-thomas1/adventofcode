@@ -1,5 +1,5 @@
 CC      := clang
-CFLAGS  := -std=c11 -Wall -Wextra -Wpedantic -fPIC
+CFLAGS  := -std=c23 -Wall -Wextra -Wpedantic -fPIC
 CPPFLAGS := -Iinclude
 LDFLAGS := -v
 
@@ -45,7 +45,7 @@ run: debug ## Run debug binary with: make run -- [args]
 debug: CFLAGS += -O0 -g ## Build debug binary
 debug: $(BIN_DEBUG)
 
-release: CFLAGS += -O3 -DNDEBUG ## Build release binary
+release: CFLAGS += -O3 -DNDEBUG -ffast-math ## Build release binary
 release: $(BIN_RELEASE)
 
 # Test targets
