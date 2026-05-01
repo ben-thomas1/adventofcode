@@ -7,24 +7,30 @@
 #include "util/file.h"
 
 
-char *read_file(FILE *file) {
-    if (!file) return NULL;
+size_t read_file(FILE *file, u8 **data) {
+    if (!file) {
+        *data = NULL;
+        return 0;
+    }
 
     struct stat st;
-    if (fstat(fileno(file), &st) != 0) return NULL;
-    long size = st.st_size;
+    if (fstat(fileno(file), &st) != 0) {
+        *data = NULL;
+        return 0;
+    }
+    size_t size = st.st_size;
     printf("read %ld bytes\n", size);
 
-    char *content = malloc(size + 1);
+    u8 *content = malloc(size + 1);
     if (!content) {
         fclose(file);
-        return NULL;
+        return 0;
     }
 
     fread(content, 1, size, file);
     content[size] = '\0';
-
-    return content;
+    *data = content;
+    return size;
 }
 
 size_t fp_and_size(char *path, FILE **fp) {

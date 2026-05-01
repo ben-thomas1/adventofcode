@@ -11,7 +11,7 @@
 #define LEN_CHECKSUM    5
 
 
-void count_chars(char **data, int32_t *counts) {
+void count_chars(u8 **data, int32_t *counts) {
     // Change this condition to just **data < '0'
     while ((**data >= 'a' && **data <= 'z') || **data == '-') {
         int32_t idx = *((*data)++) - 'a';
@@ -19,7 +19,7 @@ void count_chars(char **data, int32_t *counts) {
     }
 }
 
-int32_t parse_sector(char **data) {
+int32_t parse_sector(u8 **data) {
     int32_t val = 0;
     while (**data >= '0' && **data <= '9') {
         val *= 10;
@@ -29,7 +29,7 @@ int32_t parse_sector(char **data) {
     return val;
 }
 
-void parse_checksum(char **data, int8_t *checksum) {
+void parse_checksum(u8 **data, int8_t *checksum) {
     (*data)++;
     for (int32_t i = 0; i < LEN_CHECKSUM; i++) {
         checksum[i] = *((*data)++);
@@ -65,8 +65,9 @@ int8_t valid_room(int32_t *counts, int8_t *checksum) {
 }
 
 static int64_t part1(FILE *input) {
-    char *data = read_file(input);
-    char *tofree = data;
+    u8 *data;
+    read_file(input, &data);
+    u8 *tofree = data;
 
     int32_t counts[N_CHARS] = { 0 };
     int32_t sector_id;
@@ -97,7 +98,7 @@ typedef struct {
 } room_t;
 
 
-int32_t parse_raw_name(char *data, dynarr_i8_t *raw_name) {
+int32_t parse_raw_name(u8 *data, dynarr_i8_t *raw_name) {
     int32_t i = 0;
     while ((*data >= 'a' && *data <= 'z') || *data == '-') {
         dynarr_i8__append(raw_name, *data++);
@@ -106,8 +107,8 @@ int32_t parse_raw_name(char *data, dynarr_i8_t *raw_name) {
     return i;
 }
 
-int32_t parse_sector_id(char *data, int32_t *sector_id) {
-    char *base = data;
+int32_t parse_sector_id(u8 *data, int32_t *sector_id) {
+    u8 *base = data;
     int32_t val = 0;
     while (*data >= '0' && *data <= '9') {
         val *= 10;
@@ -117,14 +118,14 @@ int32_t parse_sector_id(char *data, int32_t *sector_id) {
     return data - base;
 }
 
-int32_t parse_checksum2(char *data, int8_t checksum[LEN_CHECKSUM]) {
+int32_t parse_checksum2(u8 *data, int8_t checksum[LEN_CHECKSUM]) {
     for (int32_t i = 0; i < LEN_CHECKSUM; i++) {
         checksum[i] = *data++;
     }
     return LEN_CHECKSUM;
 }
 
-int32_t parse_room(char *data, room_t *room) {
+int32_t parse_room(u8 *data, room_t *room) {
     int32_t len_name, len_sector_id, len_checksum;
     len_name = parse_raw_name(data, &room->name);
     data += len_name;
@@ -160,7 +161,8 @@ int8_t str__startswith(dynarr_i8_t str, dynarr_i8_t prefix) {
 }
 
 static int64_t part2(FILE *input) {
-    char *data = read_file(input);
+    u8 *data;
+    read_file(input, &data);
     int32_t len_room;
     room_t room;
     dynarr_i8__init(&room.name);

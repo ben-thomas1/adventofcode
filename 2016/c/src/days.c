@@ -33,9 +33,9 @@ const aoc_day *get_day(int day) {
         case  3: return &day03;
         case  4: return &day04;
         case  5: return &day05;
-        // case  6: return &day06;
-        // case  7: return &day07;
-        // case  8: return &day08;
+        case  6: return &day06;
+        case  7: return &day07;
+        case  8: return &day08;
         // case  9: return &day09;
         // case 10: return &day10;
         // case 11: return &day11;

@@ -1,3 +1,5 @@
+MAKEFLAGS += -j8
+
 CC      := clang
 CFLAGS  := -std=c23 -Wall -Wextra -Wpedantic -fPIC
 CPPFLAGS := -Iinclude
@@ -74,7 +76,7 @@ $(BIN_RELEASE): $(OBJ_RELEASE)
 
 # Test runner executable
 $(TEST_RUNNER): tests/src/test_runner.c
-	mkdir -p $(dir $@)
+	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) -Itests/include $(CFLAGS) $< -o $@ $(DL_LIBS)
 
 # Test dylibs: each test .o + all source .o files (minus main)
@@ -83,16 +85,16 @@ build/test/%$(DYLIB_EXT): build/test/%.o $(SRC_OBJ_NO_MAIN)
 
 # Compile test sources
 build/test/%.o: tests/src/%.c
-	mkdir -p $(dir $@)
+	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
 
 # Compile source files
 build/debug/%.o: src/%.c
-	mkdir -p $(dir $@)
+	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
 
 build/release/%.o: src/%.c
-	mkdir -p $(dir $@)
+	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
 
 -include $(OBJ_DEBUG:.o=.d)

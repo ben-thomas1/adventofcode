@@ -97,13 +97,14 @@ static int64_t part1(FILE *input) {
     move_t move;
     player_t player = {0};
 
-    char *data = read_file(input);
-    char *tofree = data;
+    u8 *data;
+    read_file(input, &data);
+    u8 *tofree = data;
     // printf("%s\n", data);
 
     int i = 0;
     while (1) {
-        sscanf(data, "%c%u", &move.dir, &move.dist);
+        sscanf((char *)data, "%c%u", &move.dir, &move.dist);
         printf("%d: %c (%u)\n", i, move.dir, move.dist);
         while (*data != ',' && *data != '\0') {
             data++;
@@ -133,13 +134,14 @@ static int64_t part2(FILE *input) {
     hset_u64_t *hs_p = &hs;
     hset_u64__init(hs_p, HS_N_BUCKETS);
 
-    char *data = read_file(input);
-    char *tofree = data;
+    u8 *data;
+    read_file(input, &data);
+    u8 *tofree = data;
     // printf("%s\n", data);
 
     int i = 0;
     while (1) {
-        sscanf(data, "%c%u", &move.dir, &move.dist);
+        sscanf((char *)data, "%c%u", &move.dir, &move.dist);
         printf("%d: %c (%u)\n", i, move.dir, move.dist);
         while (*data != ',' && *data != '\0') {
             data++;

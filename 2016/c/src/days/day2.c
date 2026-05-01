@@ -16,7 +16,7 @@ uint8_t keypad2[5][5] = {{  0,   0,  '1',  0,   0  },
                          {  0,  'A', 'B', 'C',  0  },
                          {  0,   0,  'D',  0,   0  }};
 
-char *parse_line(char *s, int8_t *val) {
+static u8 *parse_line(u8 *s, int8_t *val) {
     int8_t x, y;
     char c;
 
@@ -47,8 +47,9 @@ char *parse_line(char *s, int8_t *val) {
 static int64_t part1(FILE *input) {
     dynarr_i8_t digits;
     dynarr_i8__init(&digits);
-    char *data = read_file(input);
-    char *tofree = data;
+    u8 *data;
+    read_file(input, &data);
+    u8 *tofree = data;
     int8_t d;
 
     while (*data != '\0') {
@@ -71,7 +72,7 @@ static int64_t part1(FILE *input) {
  * BL: y =  x + 2
  * BR: y = -x + 6
 **/
-char *parse_line2(char *s, int8_t *val) {
+u8 *parse_line2(u8 *s, int8_t *val) {
     int8_t x = 0;
     int8_t y = 2;
     char c;
@@ -104,8 +105,9 @@ char *parse_line2(char *s, int8_t *val) {
 static int64_t part2(FILE *input) {
     dynarr_i8_t digits;
     dynarr_i8__init(&digits);
-    char *data = read_file(input);
-    char *tofree = data;
+    u8 *data;
+    read_file(input, &data);
+    u8 *tofree = data;
     int8_t d;
 
     // int i = 0;

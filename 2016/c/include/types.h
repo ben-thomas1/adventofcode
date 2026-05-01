@@ -13,7 +13,7 @@
 #define u32 uint32_t
 #define u64 uint64_t
 
-#define float   f32
-#define double  f64
+#define f32 float
+#define f64 double
 
 #endif // B_TYPES_H
