@@ -70,14 +70,12 @@ typedef struct {
 } lineiterator_t;
 
 str_t li__next_line(lineiterator_t *li) {
-    str_t rtn;
-    rtn.data = li->data;
-    rtn.len = 0;
-    
-    while ((li->data[li->pos] != '\n') && (li->data[li->pos] != '\0')) {
+    str_t rtn = { li->data + li->pos, 0 };
+    while (rtn.data[rtn.len] != '\n' && rtn.data[rtn.len] != '\0') {
         rtn.len++;
-        li->pos++;
     }
+    li->pos += rtn.len;
+    if (rtn.data[rtn.len] == '\n') li->pos++;
     return rtn;
 }
 
@@ -95,49 +93,47 @@ typedef struct {
 
 token_t parse_line(str_t line) {
     token_t token;
-    switch (line.data[1]) {
-    case 'e': // rect
+    if (sscanf(line.data, "rect %dx%d", &token.a, &token.b) == 2) {
         token.type = SET_RECT;
-        sscanf(line.data, "rect %dx%d", &token.a, &token.b);
-        break;
-    case 'o': // rot
-        char *type;
-        sscanf(line.data, "rotate %s y=%d by %d", type, &token.a, &token.b);
-        token.type = SET_RECT;
-        break;
-    default:
-        fprintf(stderr, "Unparsable line: %s\n", line.data);
+    } else if (sscanf(line.data, "rotate row y=%d by %d", &token.a, &token.b) == 2) {
+        token.type = ROT_ROW;
+    } else if (sscanf(line.data, "rotate column x=%d by %d", &token.a, &token.b) == 2) {
+        token.type = ROT_COL;
+    } else {
+        fprintf(stderr, "Unparsable line: %.*s\n", line.len, line.data);
         exit(EXIT_FAILURE);
     }
     return token;
 }
 
-/**
- *   str_t li__next_line(lineiterator_t *li) {
- *     str_t rtn = { li->data + li->pos, 0 };
- *     while (rtn.data[rtn.len] != '\n' && rtn.data[rtn.len] != '\0') {
- *      rtn.len++;
- *     }
- *     li->pos += rtn.len;
- *     if (rtn.data[rtn.len] == '\n') li->pos++;
- *     return rtn;
- * }
- *
- * token_t parse_line(str_t line) {
- *     token_t token;
- *     if (sscanf(line.data, "rect %dx%d", &token.a, &token.b) == 2) {
- *      token.type = SET_RECT;
- *     } else if (sscanf(line.data, "rotate row y=%d by %d", &token.a, &token.b) == 2) {
- *      token.type = ROT_ROW;
- *     } else if (sscanf(line.data, "rotate column x=%d by %d", &token.a, &token.b) == 2) {
- *      token.type = ROT_COL;
- *     } else {
- *      fprintf(stderr, "Unparsable line: %.*s\n", line.len, line.data);
- *      exit(EXIT_FAILURE);
- *     }
- *     return token;
- * }
- */
+void screen__update(screen_t screen, token_t token) {
+    switch (token.type) {
+    case SET_RECT:
+        screen__build_rect(screen, token.a, token.b);
+        break;
+    case ROT_ROW:
+        screen__rot_row(screen, token.a, token.b);
+        break;
+    case ROT_COL:
+        screen__rot_col(screen, token.a, token.b);
+        break;
+    default:
+        exit(EXIT_FAILURE);
+    }
+}
+
+i32 screen__count_lit_pixels(screen_t screen) {
+    i32 count = 0;
+    for (i32 i = 0; i < SCREEN_HEIGHT; i++) {
+        for (i32 j = 0; j < SCREEN_WIDTH; j++) {
+            if (screen[i][j] == 1) {
+                count++;
+            }
+        }
+    }
+    return count;
+}
+
 
 static i64 part1(FILE *input) {
     u8 *tofree;
@@ -154,35 +150,36 @@ static i64 part1(FILE *input) {
     str_t line;
     token_t token;
     while ((line = li__next_line(&li)).len > 0) {
-        token = parse_line(line)
+        token = parse_line(line);
         screen__update(screen, token);
     }
-
-    screen__build_rect(screen, 3, 4);
-    screen__print(screen);
-    printf("\n\n");
-
-    screen__rot_row(screen, 0, 2);
-    screen__print(screen);
-    printf("\n\n");
-
-    screen__rot_col(screen, 1, 2);
-    screen__print(screen);
-    printf("\n\n");
-
-    screen__rot_col(screen, 0, 0);
-    screen__print(screen);
-    printf("\n\n");
-
-    screen__rot_col(screen, 0, 0);
-    screen__print(screen);
-    printf("\n\n");
+    i32 count = screen__count_lit_pixels(screen);
 
     free(tofree);
-    return -1;
+    return count;
 }
 
 static i64 part2(FILE *input) {
+    u8 *tofree;
+    read_file(input, &tofree);
+    char *data = (char *)tofree;
+
+    lineiterator_t li;
+    li.data = data;
+    li.pos = 0;
+
+    screen_t screen;
+    screen__set_zero(screen);
+
+    str_t line;
+    token_t token;
+    while ((line = li__next_line(&li)).len > 0) {
+        token = parse_line(line);
+        screen__update(screen, token);
+    }
+    screen__print(screen);
+
+    free(tofree);
     return -1;
 }
 
