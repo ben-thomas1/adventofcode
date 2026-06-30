@@ -63,7 +63,7 @@ static int64_t part1(FILE *input) {
     str_t line;
     i32 count = 0;
 
-    read_file(input, &data);
+    read_file(input, (u8 **)&data);
     tofree = data;
 
     while (*data != '\0') {

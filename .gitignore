@@ -1,5 +1,6 @@
 # General
 *tmp*
+!*tmpl*
 .vscode
 .DS_Store
 

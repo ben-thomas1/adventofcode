@@ -92,6 +92,11 @@ int8_t dynarr_u64__compress(dynarr_u64_t *da) {
     return 0;
 }
 
+int8_t dynarr_u64__clear(dynarr_u64_t *da) {
+    da->len = 0;
+}
+
+
 void dynarr_u64__print(dynarr_u64_t *da) {
     printf("[ ");
     for (size_t i = 0; i < da->len; i++) {

@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 
-typedef struct dynarr_u64 {
+typedef struct {
     uint64_t *arr;
     size_t len;
     size_t cap;
@@ -20,6 +20,7 @@ int8_t dynarr_u64__append_if_not_present(dynarr_u64_t *da, uint64_t val);
 int8_t dynarr_u64__contains(dynarr_u64_t *da, uint64_t val);
 int8_t dynarr_u64__remove_first_from_left(dynarr_u64_t *da, uint64_t val);
 int8_t dynarr_u64__compress(dynarr_u64_t *da);
+int8_t dynarr_u64__clear(dynarr_u64_t *da);
 void dynarr_u64__print(dynarr_u64_t *da);
 void dynarr_u64__print_stat(dynarr_u64_t *da);
 
