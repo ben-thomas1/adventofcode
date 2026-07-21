@@ -1,5 +1,5 @@
 #include "aoc.h"
-#include "types.h"
+#include <bstd/types.h>
 #include "util/file.h"
 
 #include <stdio.h>

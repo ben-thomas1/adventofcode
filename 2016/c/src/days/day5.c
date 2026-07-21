@@ -1,6 +1,6 @@
 #include "aoc.h"
 
-#include "std/hash/md5.h"
+#include <bstd/hash/md5.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -8,6 +8,13 @@
 
 
 #define CHUNK_SIZE  64
+
+// BSTD MISSING: bstd removed md5_print (no b_md5_print). Local debug helper.
+static void md5_print(uint32_t hash[4]) {
+    for (int i = 0; i < 16; i++) {
+        printf("%02x", ((uint8_t *)hash)[i]);
+    }
+}
 
 int8_t begins_n_zeros(uint32_t hash[4], int8_t n_zeros) {
     if (n_zeros < 0 || n_zeros > 32) {
@@ -47,10 +54,10 @@ static int64_t part1(FILE *input) {
             int8_t should_break = 0;
             size_t n_digits = snprintf(chunk + n, 64 - n, "%llu", i);
 
-            MD5__init(hash);
-            MD5__finalise(hash, (uint8_t *)chunk, n + n_digits, (n + n_digits)*8);
+            b_md5_init(hash);
+            b_md5_finalise(hash, (uint8_t *)chunk, n + n_digits, (n + n_digits)*8);
             if (begins_n_zeros(hash, 5)) {
-                MD5__print(hash);
+                md5_print(hash);
                 printf("  %.*s\n", (int)(n+n_digits), chunk);
                 should_break = 1;
             }
@@ -108,10 +115,10 @@ static int64_t part2(FILE *input) {
             int8_t should_break = 0;
             size_t n_digits = snprintf(chunk + n, 64 - n, "%llu", i);
 
-            MD5__init(hash);
-            MD5__finalise(hash, (uint8_t *)chunk, n + n_digits, (n + n_digits)*8);
+            b_md5_init(hash);
+            b_md5_finalise(hash, (uint8_t *)chunk, n + n_digits, (n + n_digits)*8);
             if (begins_n_zeros(hash, 5)) {
-                MD5__print(hash);
+                md5_print(hash);
                 printf("  %.*s\n", (int)(n+n_digits), chunk);
                 int8_t idx = bytes[2] & 0b00001111;
                 if ((idx < 8) && (get_bit(&seen, idx) == 0)) {

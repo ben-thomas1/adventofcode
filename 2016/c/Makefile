@@ -2,8 +2,13 @@ MAKEFLAGS += -j8
 
 CC      := clang
 CFLAGS  := -std=c23 -Wall -Wextra -Wpedantic -fPIC
-CPPFLAGS := -Iinclude
-LDFLAGS := -v
+
+# bstd (personal C std library) — resolved via pkgconf/pkg-config
+BSTD_CFLAGS := $(shell pkgconf --cflags bstd)
+BSTD_LIBS   := $(shell pkgconf --libs bstd)
+
+CPPFLAGS := -Iinclude $(BSTD_CFLAGS)
+LDFLAGS := -v $(BSTD_LIBS)
 
 # Platform-specific settings
 UNAME_S := $(shell uname -s)

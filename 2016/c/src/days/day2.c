@@ -1,5 +1,5 @@
 #include "aoc.h"
-#include "std/dynarr/dynarr_i8.h"
+#include <bstd/da/da_std.h>
 #include "util/file.h"
 
 #include <stdio.h>
@@ -45,8 +45,8 @@ static u8 *parse_line(u8 *s, int8_t *val) {
 }
 
 static int64_t part1(FILE *input) {
-    dynarr_i8_t digits;
-    dynarr_i8__init(&digits);
+    b_da_i8_t digits;
+    b_da_i8_init(&digits, 16);
     u8 *data;
     read_file(input, &data);
     u8 *tofree = data;
@@ -54,14 +54,14 @@ static int64_t part1(FILE *input) {
 
     while (*data != '\0') {
         data = parse_line(data, &d);
-        dynarr_i8__append(&digits, d);
+        b_da_i8_append(&digits, d);
     }
 
     int out = 0;
     for (size_t i = 0; i < digits.len; i++) {
-        out = out * 10 + digits.arr[i];
+        out = out * 10 + digits.base[i];
     }
-    dynarr_i8__free(&digits);
+    b_da_i8_free(&digits);
     free(tofree);
     return out;
 }
@@ -103,8 +103,8 @@ u8 *parse_line2(u8 *s, int8_t *val) {
 }
 
 static int64_t part2(FILE *input) {
-    dynarr_i8_t digits;
-    dynarr_i8__init(&digits);
+    b_da_i8_t digits;
+    b_da_i8_init(&digits, 16);
     u8 *data;
     read_file(input, &data);
     u8 *tofree = data;
@@ -114,13 +114,13 @@ static int64_t part2(FILE *input) {
     while (*data != '\0') {
         // printf("\n\nLine: %d\n\n", i++);
         data = parse_line2(data, &d);
-        dynarr_i8__append(&digits, d);
+        b_da_i8_append(&digits, d);
     }
     for (size_t i = 0; i < digits.len; i++) {
-        printf("%c", digits.arr[i]);
+        printf("%c", digits.base[i]);
     }
     printf("\n");
-    dynarr_i8__free(&digits);
+    b_da_i8_free(&digits);
     free(tofree);
     return -1;
 }

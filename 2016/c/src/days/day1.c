@@ -1,6 +1,6 @@
 #include "aoc.h"
 
-#include "std/hset/hset_u64.h"
+#include <bstd/hset/hset_std.h>
 #include "util/file.h"
 
 #include <stdint.h>
@@ -58,7 +58,7 @@ void player_jump(player_t *player, move_t move) {
     }
 }
 
-uint64_t player_walk(player_t *player, hset_u64_t *visited, uint32_t dist) {
+uint64_t player_walk(player_t *player, b_hset_u64_t *visited, uint32_t dist) {
     uint64_t coords;
     for (size_t i = 0; i < dist; i++) {
         switch (player->facing) {
@@ -76,7 +76,7 @@ uint64_t player_walk(player_t *player, hset_u64_t *visited, uint32_t dist) {
             break;
         }
         coords = ((uint64_t)player->x << 32) + player->y;
-        if (!hset_u64__insert(visited, coords)) {
+        if (b_hset_u64_insert(visited, coords) == B_ERR_EXISTS) {
             return coords;
        }
     }
@@ -88,7 +88,7 @@ void update_player(player_t *player, move_t move) {
     player_jump(player, move);
 }
 
-uint64_t update_player_walk(player_t *player, hset_u64_t *visited, move_t move) {
+uint64_t update_player_walk(player_t *player, b_hset_u64_t *visited, move_t move) {
     player_turn(player, move.dir);
     return player_walk(player, visited, move.dist);
 }
@@ -130,9 +130,9 @@ static int64_t part2(FILE *input) {
     player_t player = {0};
     uint64_t crossing_coords;
 
-    hset_u64_t hs;
-    hset_u64_t *hs_p = &hs;
-    hset_u64__init(hs_p, HS_N_BUCKETS);
+    b_hset_u64_t hs;
+    b_hset_u64_t *hs_p = &hs;
+    b_hset_u64_init(hs_p, HS_N_BUCKETS);
 
     u8 *data;
     read_file(input, &data);
@@ -158,7 +158,8 @@ static int64_t part2(FILE *input) {
         i++;
     }
     int64_t final_dist = abs(player.x) + abs(player.y);
-    hset_u64__print_stat(hs_p);
+    b_hset_u64_print_stat(hs_p);
+    b_hset_u64_free(hs_p);
     free(tofree);
     return final_dist;
 }

@@ -1,8 +1,8 @@
 #include "aoc.h"
-#include "types.h"
+#include <bstd/types.h>
 #include "util/file.h"
-#include "std/dynarr/dynarr_u64.h"
-#include "std/hset/hset_u64.h"
+#include <bstd/da/da_std.h>
+#include <bstd/hset/hset_std.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -135,19 +135,19 @@ static u64 goal_encoding(i8 n_pairs) {
 
 // Validate, canonicalise, dedup via `visited`, and queue the encoding in
 // `states`. Returns 1 if a new (previously unseen) state was added.
-static i64 try_add_state(state_t *ns, hset_u64_t *visited, dynarr_u64_t *states) {
+static i64 try_add_state(state_t *ns, b_hset_u64_t *visited, b_da_u64_t *states) {
     if (!is_valid_state(ns)) return 0;
     canonicalise_state(ns);
     u64 enc = encode(ns);
-    if (!hset_u64__insert(visited, enc)) return 0;  // already seen
-    dynarr_u64__append(states, enc);
+    if (b_hset_u64_insert(visited, enc) != B_OK) return 0;  // already seen
+    b_da_u64_append(states, enc);
     return 1;
 }
 
 // Generate every valid, unseen state reachable from `state` in one elevator
 // move (1 or 2 items, exactly one floor up or down). Appends their encodings to
 // `states` and marks them in `visited`. Returns the number of states added.
-static i64 enumerate_moves(state_t *state, hset_u64_t *visited, dynarr_u64_t *states) {
+static i64 enumerate_moves(state_t *state, b_hset_u64_t *visited, b_da_u64_t *states) {
     i8 e = state->elevator;
 
     // Movable items on the elevator's floor: kind 0 = generator, 1 = chip;
@@ -193,40 +193,40 @@ static i64 enumerate_moves(state_t *state, hset_u64_t *visited, dynarr_u64_t *st
 }
 
 static i64 min_path(state_t *initial_state) {
-    dynarr_u64_t queue, next, tmp;
-    dynarr_u64__init(&queue);
-    dynarr_u64__init(&next);
-    
-    dynarr_u64__append(&queue, encode(initial_state));
+    b_da_u64_t queue, next, tmp;
+    b_da_u64_init(&queue, 16);
+    b_da_u64_init(&next, 16);
+
+    b_da_u64_append(&queue, encode(initial_state));
 
     u64 target = goal_encoding(initial_state->n_pairs);
 
-    hset_u64_t visited;
-    hset_u64__init(&visited, 1 << 16);
-    hset_u64__insert(&visited, encode(initial_state));
+    b_hset_u64_t visited;
+    b_hset_u64_init(&visited, 1 << 16);
+    b_hset_u64_insert(&visited, encode(initial_state));
 
     state_t state;
     i32 count = 0;
     while (queue.len > 0) {
         for (size_t i = 0; i < queue.len; i++) {
-            if (queue.arr[i] == target) {
-                dynarr_u64__free(&queue);
-                dynarr_u64__free(&next);
-                hset_u64__free(&visited);
+            if (queue.base[i] == target) {
+                b_da_u64_free(&queue);
+                b_da_u64_free(&next);
+                b_hset_u64_free(&visited);
                 return count;
             }
-            state = decode(queue.arr[i]);
+            state = decode(queue.base[i]);
             enumerate_moves(&state, &visited, &next);
         }
-        dynarr_u64__clear(&queue);
+        b_da_u64_clear(&queue);
         tmp = queue;
         queue = next;
         next = tmp;
         count++;
     }
-    dynarr_u64__free(&queue);
-    dynarr_u64__free(&next);
-    hset_u64__free(&visited);
+    b_da_u64_free(&queue);
+    b_da_u64_free(&next);
+    b_hset_u64_free(&visited);
     return -1;
 }
 

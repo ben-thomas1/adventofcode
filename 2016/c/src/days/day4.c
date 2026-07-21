@@ -1,5 +1,5 @@
 #include "aoc.h"
-#include "std/dynarr/dynarr_i8.h"
+#include <bstd/da/da_std.h>
 #include "util/file.h"
 
 #include <stdint.h>
@@ -92,16 +92,16 @@ static int64_t part1(FILE *input) {
 // Part 2
 
 typedef struct {
-    dynarr_i8_t name;
+    b_da_i8_t name;
     int32_t sector_id;
     int8_t checksum[LEN_CHECKSUM];
 } room_t;
 
 
-int32_t parse_raw_name(u8 *data, dynarr_i8_t *raw_name) {
+int32_t parse_raw_name(u8 *data, b_da_i8_t *raw_name) {
     int32_t i = 0;
     while ((*data >= 'a' && *data <= 'z') || *data == '-') {
-        dynarr_i8__append(raw_name, *data++);
+        b_da_i8_append(raw_name, *data++);
         i++;
     }
     return i;
@@ -141,21 +141,21 @@ void decode_raw_name(room_t *room) {
     shift = room->sector_id % 26;
 
     for (size_t i = 0; i < room->name.len; i++) {
-        int8_t c = room->name.arr[i];
+        int8_t c = room->name.base[i];
         if (c >= 'a' && c <= 'z') {
             c -= ('a' - shift);
             c %= 26;
             c += 'a';
-            room->name.arr[i] = c;
+            room->name.base[i] = c;
         }
     }
     return;
 }
 
-int8_t str__startswith(dynarr_i8_t str, dynarr_i8_t prefix) {
+int8_t str__startswith(b_da_i8_t str, b_da_i8_t prefix) {
     if (str.len <= prefix.len) return 0;
     for (size_t i = 0; i < prefix.len; i++) {
-        if (str.arr[i] != prefix.arr[i]) return 0;
+        if (str.base[i] != prefix.base[i]) return 0;
     }
     return 1;
 }
@@ -165,11 +165,15 @@ static int64_t part2(FILE *input) {
     read_file(input, &data);
     int32_t len_room;
     room_t room;
-    dynarr_i8__init(&room.name);
+    b_da_i8_init(&room.name, 64);
 
-    dynarr_i8_t prefix;
-    dynarr_i8__init(&prefix);
-    dynarr_i8__append_str(&prefix, "north");
+    b_da_i8_t prefix;
+    b_da_i8_init(&prefix, 8);
+    // BSTD MISSING: b_da_i8 has no append_str equivalent (old dynarr_i8__append_str).
+    // Inlined manually until bstd grows a string-append helper.
+    for (const char *p = "north"; *p; p++) {
+        b_da_i8_append(&prefix, *p);
+    }
     while (*data != '\0') {
         len_room = parse_room(data, &room);
         data += len_room + 1; // +1 for newline
@@ -177,7 +181,7 @@ static int64_t part2(FILE *input) {
 
         if (str__startswith(room.name, prefix)) {
             for (size_t i = 0; i < room.name.len; i++) {
-                printf("%c", room.name.arr[i]);
+                printf("%c", room.name.base[i]);
             }
             printf(" %d\n", room.sector_id);
         }
