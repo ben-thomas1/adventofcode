@@ -1,6 +1,5 @@
 #include "aoc.h"
 #include <bstd/types.h>
-#include "util/file.h"
 #include <bstd/da/da_std.h>
 #include <bstd/hset/hset_std.h>
 
