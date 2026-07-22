@@ -1,5 +1,4 @@
 #include "aoc.h"
-#include <_stdio.h>
 #include <bstd/types.h>
 
 #include <stdio.h>
