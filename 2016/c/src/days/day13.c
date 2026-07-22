@@ -15,11 +15,17 @@ typedef struct {
 #define B_HSET_PRINT_ELEM(p) printf("(%llu,%llu) ", (p).x, (p).y)
 #include <bstd/hset/hset_tmpl.h>
 
+#define B_HSET_TYPES(X) X(point)
+#include <bstd/hset/hset_dispatch.h>
+
 #define B_T point_t
 #define B_DA_NAME b_da_point
 #define B_DA_PRINT_ELEM(p) printf("(%llu,%llu) ", (p).x, (p).y)
 #define B_DA_EQ(a, b) ((a).x == (b).x && (a).y == (b).y)
 #include <bstd/da/da_tmpl.h>
+
+#define B_DA_TYPES(X) X(point)
+#include <bstd/da/da_dispatch.h>
 
 #include <stdio.h>
 #include <assert.h>
@@ -54,16 +60,16 @@ static i64 part1(FILE *input) {
     assert(!is_wall(TARGET_X, TARGET_Y, seed));
 
     b_hset_point_t seen;
-    b_hset_point_init(&seen, HSET_N_BUCKETS); // TODO: Why generics not working?
+    b_hset_init(&seen, HSET_N_BUCKETS);
 
     b_da_point_t curr, next, tmp;
-    b_da_point_init(&curr, QUEUE_INIT_SIZE);
-    b_da_point_init(&next, QUEUE_INIT_SIZE);
+    b_da_init(&curr, QUEUE_INIT_SIZE);
+    b_da_init(&next, QUEUE_INIT_SIZE);
 
     point_t point = { 1, 1 };
     point_t test;
-    b_hset_point_insert(&seen, point);
-    b_da_point_append(&curr, point);
+    b_hset_insert(&seen, point);
+    b_da_append(&curr, point);
 
     i32 count = 0;
     while (curr.len > 0) {
@@ -75,9 +81,9 @@ static i64 part1(FILE *input) {
                     goto cleanup;
                 }
                 if (!is_wall(test.x, test.y, seed) &&
-                    !b_hset_point_contains(&seen, test)) {
-                        b_hset_point_insert(&seen, test);
-                        b_da_point_append(&next, test);
+                    !b_hset_contains(&seen, test)) {
+                        b_hset_insert(&seen, test);
+                        b_da_append(&next, test);
                 }
             }
             if (point.x < UINT64_MAX) {
@@ -86,9 +92,9 @@ static i64 part1(FILE *input) {
                     goto cleanup;
                 }
                 if (!is_wall(test.x, test.y, seed) &&
-                    !b_hset_point_contains(&seen, test)) {
-                        b_hset_point_insert(&seen, test);
-                        b_da_point_append(&next, test);
+                    !b_hset_contains(&seen, test)) {
+                        b_hset_insert(&seen, test);
+                        b_da_append(&next, test);
                 }
             }
             if (point.y > 0) {
@@ -97,9 +103,9 @@ static i64 part1(FILE *input) {
                     goto cleanup;
                 }
                 if (!is_wall(test.x, test.y, seed) &&
-                    !b_hset_point_contains(&seen, test)) {
-                        b_hset_point_insert(&seen, test);
-                        b_da_point_append(&next, test);
+                    !b_hset_contains(&seen, test)) {
+                        b_hset_insert(&seen, test);
+                        b_da_append(&next, test);
                 }
             }
             if (point.y < UINT64_MAX) {
@@ -108,13 +114,13 @@ static i64 part1(FILE *input) {
                     goto cleanup;
                 }
                 if (!is_wall(test.x, test.y, seed) &&
-                    !b_hset_point_contains(&seen, test)) {
-                        b_hset_point_insert(&seen, test);
-                        b_da_point_append(&next, test);
+                    !b_hset_contains(&seen, test)) {
+                        b_hset_insert(&seen, test);
+                        b_da_append(&next, test);
                 }
             }
         }
-        b_da_point_clear(&curr);
+        b_da_clear(&curr);
         tmp = next;
         next = curr;
         curr = tmp;
@@ -123,9 +129,9 @@ static i64 part1(FILE *input) {
     return -1;
 
 cleanup:
-    b_da_point_free(&curr);
-    b_da_point_free(&next);
-    b_hset_point_free(&seen);
+    b_da_free(&curr);
+    b_da_free(&next);
+    b_hset_free(&seen);
     return count + 1;
 }
 
@@ -134,16 +140,16 @@ static i64 part2(FILE *input) {
     assert(!is_wall(TARGET_X, TARGET_Y, seed));
 
     b_hset_point_t seen;
-    b_hset_point_init(&seen, HSET_N_BUCKETS); // TODO: Why generics not working?
+    b_hset_init(&seen, HSET_N_BUCKETS);
 
     b_da_point_t curr, next, tmp;
-    b_da_point_init(&curr, QUEUE_INIT_SIZE);
-    b_da_point_init(&next, QUEUE_INIT_SIZE);
+    b_da_init(&curr, QUEUE_INIT_SIZE);
+    b_da_init(&next, QUEUE_INIT_SIZE);
 
     point_t point = { 1, 1 };
     point_t test;
-    b_hset_point_insert(&seen, point);
-    b_da_point_append(&curr, point);
+    b_hset_insert(&seen, point);
+    b_da_append(&curr, point);
 
     i32 count = 0;
     while (curr.len > 0) {
@@ -152,37 +158,37 @@ static i64 part2(FILE *input) {
             if (point.x > 0) {
                 test = (point_t){ point.x - 1, point.y };
                 if (!is_wall(test.x, test.y, seed) &&
-                    !b_hset_point_contains(&seen, test)) {
-                        b_hset_point_insert(&seen, test);
-                        b_da_point_append(&next, test);
+                    !b_hset_contains(&seen, test)) {
+                        b_hset_insert(&seen, test);
+                        b_da_append(&next, test);
                 }
             }
             if (point.x < UINT64_MAX) {
                 test = (point_t){ point.x + 1, point.y };
                 if (!is_wall(test.x, test.y, seed) &&
-                    !b_hset_point_contains(&seen, test)) {
-                        b_hset_point_insert(&seen, test);
-                        b_da_point_append(&next, test);
+                    !b_hset_contains(&seen, test)) {
+                        b_hset_insert(&seen, test);
+                        b_da_append(&next, test);
                 }
             }
             if (point.y > 0) {
                 test = (point_t){ point.x, point.y - 1 };
                 if (!is_wall(test.x, test.y, seed) &&
-                    !b_hset_point_contains(&seen, test)) {
-                        b_hset_point_insert(&seen, test);
-                        b_da_point_append(&next, test);
+                    !b_hset_contains(&seen, test)) {
+                        b_hset_insert(&seen, test);
+                        b_da_append(&next, test);
                 }
             }
             if (point.y < UINT64_MAX) {
                 test = (point_t){ point.x, point.y + 1 };
                 if (!is_wall(test.x, test.y, seed) &&
-                    !b_hset_point_contains(&seen, test)) {
-                        b_hset_point_insert(&seen, test);
-                        b_da_point_append(&next, test);
+                    !b_hset_contains(&seen, test)) {
+                        b_hset_insert(&seen, test);
+                        b_da_append(&next, test);
                 }
             }
         }
-        b_da_point_clear(&curr);
+        b_da_clear(&curr);
         tmp = next;
         next = curr;
         curr = tmp;
@@ -191,9 +197,9 @@ static i64 part2(FILE *input) {
     }
     size_t n_points = seen.len;
 
-    b_da_point_free(&curr);
-    b_da_point_free(&next);
-    b_hset_point_free(&seen);
+    b_da_free(&curr);
+    b_da_free(&next);
+    b_hset_free(&seen);
     return n_points;
 }
 
