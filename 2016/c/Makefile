@@ -62,14 +62,14 @@ test: CFLAGS += -O0 -g -DTEST_BUILD ## Run all tests
 test: CPPFLAGS += -Itests/include
 test: $(TEST_RUNNER) $(TEST_DYLIBS)
 	@echo "Running tests..."
-	@./$(TEST_RUNNER)
+	@./$(TEST_RUNNER) $(TEST_DYLIBS)
 
 test-memcheck: CFLAGS += -O0 -g -DTEST_BUILD ## Run memory check with valgrind
 test-memcheck: CPPFLAGS += -Itests/include
 test-memcheck: $(TEST_RUNNER) $(TEST_DYLIBS)
 	@echo "Running memory check..."
 	@if command -v valgrind >/dev/null 2>&1; then \
-		valgrind --leak-check=full --show-leak-kinds=all ./$(TEST_RUNNER); \
+		valgrind --leak-check=full --show-leak-kinds=all ./$(TEST_RUNNER) $(TEST_DYLIBS); \
 	else \
 		echo "Valgrind not installed."; \
 	fi
