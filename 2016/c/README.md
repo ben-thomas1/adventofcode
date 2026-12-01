@@ -32,3 +32,7 @@ aoc2016/
     └── release/
 ```
 
+
+## Editor setup
+
+From `2016/c`, run `uvx compiledb -n -f make -B debug test` to generate `compile_commands.json` from a Make dry run. Rerun it when sources or compiler flags change. Builds and solver tests use the `bstd` flags reported by `pkgconf`.
