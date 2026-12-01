@@ -16,3 +16,7 @@ target
 # C
 *.exe
 
+# Advent of Code puzzle statements and input files
+/[0-9][0-9][0-9][0-9]/problems/
+/[0-9][0-9][0-9][0-9]/data/
+/[0-9][0-9][0-9][0-9]/*/data/
