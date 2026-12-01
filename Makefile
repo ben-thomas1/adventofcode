@@ -1,10 +1,8 @@
-YEARS := 2015 2024 2025
+YEARS := 2015 2016 2024 2025
 
-.PHONY: clean $(YEARS)
+.PHONY: clean
 
 clean:
-	@for y in $(YEARS); do \
-		echo "==> Cleaning year $$y"; \
-		$(MAKE) -C $$y clean; \
+	@for dir in $(YEARS); do \
+		$(MAKE) -C "$$dir" clean || exit $$?; \
 	done
-

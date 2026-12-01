@@ -1,9 +1,8 @@
 LANGS := c python rust
 
-.PHONY: clean $(LANGS)
+.PHONY: clean
 
 clean:
-	@for l in $(LANGS); do \
-		$(MAKE) -C $$l clean; \
+	@for dir in $(LANGS); do \
+		$(MAKE) -C "$$dir" clean || exit $$?; \
 	done
-

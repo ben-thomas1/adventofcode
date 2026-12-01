@@ -4,8 +4,10 @@ CC      := clang
 CFLAGS  := -std=c23 -Wall -Wextra -Wpedantic -fPIC
 
 # bstd (personal C std library) — resolved via pkgconf/pkg-config
+ifneq ($(filter-out clean test-clean help,$(or $(MAKECMDGOALS),debug)),)
 BSTD_CFLAGS := $(shell pkgconf --cflags bstd)
 BSTD_LIBS   := $(shell pkgconf --libs bstd)
+endif
 
 CPPFLAGS := -Iinclude $(BSTD_CFLAGS)
 LDFLAGS := -v $(BSTD_LIBS)
