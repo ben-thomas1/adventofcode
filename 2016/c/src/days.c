@@ -42,17 +42,17 @@ const aoc_day *get_day(int day) {
         case 12: return &day12;
         case 13: return &day13;
         case 14: return &day14;
-        // case 15: return &day15;
-        // case 16: return &day16;
-        // case 17: return &day17;
-        // case 18: return &day18;
-        // case 19: return &day19;
-        // case 20: return &day20;
-        // case 21: return &day21;
-        // case 22: return &day22;
-        // case 23: return &day23;
-        // case 24: return &day24;
-        // case 25: return &day25;
+        case 15: return &day15;
+        case 16: return &day16;
+        case 17: return &day17;
+        case 18: return &day18;
+        case 19: return &day19;
+        case 20: return &day20;
+        case 21: return &day21;
+        case 22: return &day22;
+        case 23: return &day23;
+        case 24: return &day24;
+        case 25: return &day25;
         default: return NULL;
     }
 }
